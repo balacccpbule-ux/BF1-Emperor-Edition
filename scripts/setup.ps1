@@ -54,6 +54,8 @@ Write-Host "  CPU 线程数 : $threads (user.cfg 自适应)"
 Write-Host "  AI 难度    : $Difficulty (0=超新,1=新,2=无限,3=难,4=地狱)"
 Write-Host "  默认人数   : $($BotCount + 1) 人 ([Bots] Count=$BotCount)"
 Write-Host "  上游包选择 : $($upstreamChoice.fileName) ($([Math]::Round($upstreamChoice.size / 1MB, 1)) MB)"
+Write-Host "  帝皇AI模块 : BF1-Emperor-AI $($manifest.emperorAi.tag) (3 hooks: 254人全覆盖/对冲/反攻/二阶脱困/倒地救护)"
+Write-Host "  一命突破   : BF1-OneLife-Breakthrough (4 hooks 可选模块, 默认关闭)"
 Write-Host "  Steam 绑定 : $(if ($SkipSteam) { '跳过' } elseif ($steamDir -and $accountId) { "$steamDir (Account $accountId)" } else { '未检测到 Steam，将跳过' })"
 if ($effProxy) { Write-Host "  下载代理   : $effProxy" }
 
@@ -74,6 +76,25 @@ if (-not (Test-Path -LiteralPath $cacheDir)) { New-Item -ItemType Directory -Pat
 
 $utf8Bom = [System.Text.UTF8Encoding]::new($true)
 $utf8NoBom = [System.Text.UTF8Encoding]::new($false)
+
+function Copy-LockedSafeFile {
+    param([string]$SrcPath, [string]$DstPath)
+    if (-not (Test-Path -LiteralPath $SrcPath)) { return $false }
+    $dstDir = Split-Path -Parent $DstPath
+    if (-not (Test-Path -LiteralPath $dstDir)) { New-Item -ItemType Directory -Path $dstDir -Force | Out-Null }
+    $oldPath = "$DstPath.old"
+    if (Test-Path -LiteralPath $oldPath) { Remove-Item -LiteralPath $oldPath -Force -ErrorAction SilentlyContinue }
+    try {
+        Copy-Item -LiteralPath $SrcPath -Destination $DstPath -Force -ErrorAction Stop
+    } catch {
+        if (Test-Path -LiteralPath $DstPath) {
+            $bakPath = if (Test-Path -LiteralPath $oldPath) { "$DstPath.old.$(Get-Date -Format 'yyyyMMddHHmmss')" } else { $oldPath }
+            Move-Item -LiteralPath $DstPath -Destination $bakPath -Force
+        }
+        Copy-Item -LiteralPath $SrcPath -Destination $DstPath -Force
+    }
+    return $true
+}
 
 Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'inject_enhanced_ai.ps1') -Destination (Join-Path $rt 'inject_enhanced_ai.ps1') -Force
 [System.IO.File]::WriteAllText((Join-Path $rt 'ai_difficulty.txt'), [string]$Difficulty, $utf8NoBom)
@@ -146,6 +167,44 @@ if (-not $SkipDownload) {
     }
 } elseif (-not (Test-Path -LiteralPath (Join-Path $aiRoot 'BF1BotLauncher.exe'))) {
     Write-Host "提示：已指定 -SkipDownload 且 $aiRoot 尚未安装 BF1BotLauncher.exe。" -ForegroundColor Yellow
+}
+
+# 2b. Deploy BF1-Emperor-AI (3 hooks) into Normal-IL runtime dir
+$empDir = Join-Path $rt 'EmperorAI'
+$empPayload = Join-Path $repoRoot 'payload\emperor_ai'
+if ((Test-Path -LiteralPath (Join-Path $empPayload 'bf1_emperor_ai.dll')) -and
+    (Test-Path -LiteralPath (Join-Path $empPayload 'EmperorAILoader.exe'))) {
+    [void](Copy-LockedSafeFile -SrcPath (Join-Path $empPayload 'bf1_emperor_ai.dll') -DstPath (Join-Path $empDir 'bf1_emperor_ai.dll'))
+    [void](Copy-LockedSafeFile -SrcPath (Join-Path $empPayload 'EmperorAILoader.exe') -DstPath (Join-Path $empDir 'EmperorAILoader.exe'))
+    Write-Host "  [EmperorAI] 已从内置 payload 部署 BF1-Emperor-AI $($manifest.emperorAi.tag) 到 $empDir" -ForegroundColor Green
+} elseif (-not $SkipDownload -and $manifest.emperorAi -and $manifest.emperorAi.url) {
+    $empZip = Join-Path $cacheDir $manifest.emperorAi.fileName
+    Invoke-DownloadFileWithVerify -Url $manifest.emperorAi.url -DestPath $empZip -ExpectedSha256 $manifest.emperorAi.sha256 -ProxyUrl $effProxy
+    $empTmp = Join-Path $cacheDir 'emperor_ai_tmp'
+    if (Test-Path -LiteralPath $empTmp) { Remove-Item -LiteralPath $empTmp -Recurse -Force }
+    Expand-Archive -LiteralPath $empZip -DestinationPath $empTmp -Force
+    $empDllSrc = Get-ChildItem -LiteralPath $empTmp -Filter 'bf1_emperor_ai.dll' -Recurse -File | Select-Object -First 1
+    $empExeSrc = Get-ChildItem -LiteralPath $empTmp -Filter 'EmperorAILoader.exe' -Recurse -File | Select-Object -First 1
+    if ($empDllSrc -and $empExeSrc) {
+        [void](Copy-LockedSafeFile -SrcPath $empDllSrc.FullName -DstPath (Join-Path $empDir 'bf1_emperor_ai.dll'))
+        [void](Copy-LockedSafeFile -SrcPath $empExeSrc.FullName -DstPath (Join-Path $empDir 'EmperorAILoader.exe'))
+        Write-Host "  [EmperorAI] 已从官方 Release 下载并部署 BF1-Emperor-AI $($manifest.emperorAi.tag)" -ForegroundColor Green
+    }
+    if (Test-Path -LiteralPath $empTmp) { Remove-Item -LiteralPath $empTmp -Recurse -Force -ErrorAction SilentlyContinue }
+}
+
+# 2c. Deploy optional 50v50 One-Life Breakthrough (4 hooks) into Normal-IL runtime dir
+$olDir = Join-Path $rt 'OneLifeBreakthrough'
+$olPayload = Join-Path $repoRoot 'payload\onelife'
+if ((Test-Path -LiteralPath (Join-Path $olPayload 'bf1_onelife_breakthrough.dll')) -and
+    (Test-Path -LiteralPath (Join-Path $olPayload 'OneLifeLoader.exe'))) {
+    [void](Copy-LockedSafeFile -SrcPath (Join-Path $olPayload 'bf1_onelife_breakthrough.dll') -DstPath (Join-Path $olDir 'bf1_onelife_breakthrough.dll'))
+    [void](Copy-LockedSafeFile -SrcPath (Join-Path $olPayload 'OneLifeLoader.exe') -DstPath (Join-Path $olDir 'OneLifeLoader.exe'))
+    $olFlagPath = Join-Path $olDir 'enabled.flag'
+    if (-not (Test-Path -LiteralPath $olFlagPath)) {
+        [System.IO.File]::WriteAllText($olFlagPath, '0', $utf8NoBom)
+    }
+    Write-Host "  [OneLife] 已部署 50v50 一命突破可选模块到 $olDir" -ForegroundColor Green
 }
 
 # 3. Apply all Emperor configs (user.cfg, bf1bot_tweaks.ini, config.txt [Bots], PROFSAVE_profile, ReShade)

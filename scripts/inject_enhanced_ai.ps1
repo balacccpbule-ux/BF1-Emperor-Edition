@@ -42,7 +42,9 @@ $phase2Flags = '0x7FFF'
 $vehicleFlags = '0x7CF'
 
 if ($DryRun) {
-    Write-Host "DRYRUN OK: launcher=$launcherExe difficulty=$effDiff phase1=$phase1Flags phase2=$phase2Flags veh=$vehicleFlags"
+    $hasEmp = Test-Path -LiteralPath (Join-Path $rt 'EmperorAI\EmperorAILoader.exe')
+    $hasOl  = Test-Path -LiteralPath (Join-Path $rt 'OneLifeBreakthrough\OneLifeLoader.exe')
+    Write-Host "DRYRUN OK: launcher=$launcherExe difficulty=$effDiff phase1=$phase1Flags phase2=$phase2Flags veh=$vehicleFlags smokeBoost=0x0F emperorAI=$hasEmp oneLife=$hasOl"
     exit 0
 }
 
@@ -62,25 +64,108 @@ if (-not (Test-Path -LiteralPath $launcherExe)) {
 }
 
 try { [System.IO.File]::WriteAllText($logPath, '', [System.Text.UTF8Encoding]::new($false)) } catch {}
-Write-InjectLog "Headless injector started (difficulty=$effDiff)"
+Write-InjectLog "Headless injector v2 started (difficulty=$effDiff)"
 
-function Invoke-AiModule {
+Add-Type -TypeDefinition @"
+using System;
+using System.Runtime.InteropServices;
+public static class Bf1MemPatch {
+    [DllImport("kernel32.dll", SetLastError = true)]
+    public static extern IntPtr OpenProcess(uint access, bool inherit, int pid);
+    [DllImport("kernel32.dll", SetLastError = true)]
+    public static extern bool WriteProcessMemory(IntPtr hProc, IntPtr baseAddr, byte[] buf, int size, out IntPtr written);
+    [DllImport("kernel32.dll", SetLastError = true)]
+    public static extern bool CloseHandle(IntPtr hObj);
+
+    public static bool WriteBytes(int pid, ulong va, byte[] data) {
+        IntPtr hp = OpenProcess(0x0008 | 0x0020 | 0x0400, false, pid);
+        if (hp == IntPtr.Zero) return false;
+        try {
+            IntPtr wrote;
+            return WriteProcessMemory(hp, new IntPtr((long)va), data, data.Length, out wrote) && wrote.ToInt64() == data.Length;
+        } finally {
+            CloseHandle(hp);
+        }
+    }
+}
+"@ -ErrorAction SilentlyContinue
+
+function Parse-JsonAddress {
+    param($Val)
+    if ($null -eq $Val) { return [uint64]0 }
+    $s = ([string]$Val).Trim()
+    if ($s -match '^0x([0-9a-fA-F]+)$') {
+        return [Convert]::ToUInt64($Matches[1], 16)
+    }
+    $u = [uint64]0
+    if ([uint64]::TryParse($s, [ref]$u)) { return $u }
+    return [uint64]0
+}
+
+function Invoke-TuneMedicSafeRevive {
+    param([int]$TargetPid)
+    $stPath = Join-Path $backupsDir "medic_safe_revive_state_$TargetPid.json"
+    if (-not (Test-Path -LiteralPath $stPath)) { return 'state file missing' }
+    try {
+        $st = Get-Content -LiteralPath $stPath -Raw -Encoding UTF8 | ConvertFrom-Json
+        $dataVa = Parse-JsonAddress $st.data_va
+        $tscHz = if ($st.tsc_hz) { [uint64]$st.tsc_hz } else { [uint64]3000000000 }
+        if ($dataVa -eq 0) { return 'data_va=0' }
+
+        $ms = New-Object System.IO.MemoryStream
+        $bw = New-Object System.IO.BinaryWriter($ms)
+        $bw.Write([uint32]1)                 # +0x00 D_ENABLE
+        $bw.Write([single]5.5)               # +0x04 D_CLOSE_ENEMY
+        $bw.Write([single](5.5 * 5.5))       # +0x08 D_CLOSE_ENEMY_SQ
+        $bw.Write([single]10.0)              # +0x0C D_DANGER_RADIUS
+        $bw.Write([single](10.0 * 10.0))     # +0x10 D_DANGER_RADIUS_SQ
+        $bw.Write([uint32]3)                 # +0x14 D_HOT_ENEMIES
+        $bw.Write([single]1.0)               # +0x18 D_COOLDOWN_SEC
+        $bw.Flush()
+        $ok1 = [Bf1MemPatch]::WriteBytes($TargetPid, $dataVa, $ms.ToArray())
+        $ok2 = [Bf1MemPatch]::WriteBytes($TargetPid, $dataVa + 0x28, [BitConverter]::GetBytes($tscHz))
+        $bw.Dispose(); $ms.Dispose()
+        if ($ok1 -and $ok2) { return ("OK: data=0x{0:x} close=5.5m danger=10.0m hot=3 cd=1.0s" -f $dataVa) }
+        return 'WARN: WriteProcessMemory failed'
+    } catch {
+        return "WARN: $($_.Exception.Message)"
+    }
+}
+
+function Invoke-EnableBrainSmokeBoost {
+    param([int]$TargetPid)
+    $stPath = Join-Path $backupsDir "brain_state_$TargetPid.json"
+    if (-not (Test-Path -LiteralPath $stPath)) { return 'WARN: brain_state missing' }
+    try {
+        $st = Get-Content -LiteralPath $stPath -Raw -Encoding UTF8 | ConvertFrom-Json
+        $rawVa = if ($st.shared_state_va) { $st.shared_state_va } else { $st.shared_va }
+        $sva = Parse-JsonAddress $rawVa
+        if ($sva -eq 0) { return 'WARN: shared_state_va=0' }
+        $ok = [Bf1MemPatch]::WriteBytes($TargetPid, $sva + 0x74, [BitConverter]::GetBytes([uint32]0x0F))
+        if ($ok) { return ("OK: sva=0x{0:x} targeting_flags=0x0F" -f $sva) }
+        return 'WARN: WriteProcessMemory failed'
+    } catch {
+        return "WARN: $($_.Exception.Message)"
+    }
+}
+
+function Invoke-NativeTool {
     param(
-        [string]$ModuleName,
-        [string[]]$ModArgs,
-        [int]$ExecTimeoutSec = 45
+        [string]$ExePath,
+        [string]$WorkDir,
+        [string[]]$ToolArgs,
+        [int]$ExecTimeoutSec = 25
     )
     $psi = New-Object System.Diagnostics.ProcessStartInfo
-    $psi.FileName = $launcherExe
-    $psi.WorkingDirectory = $aiRoot
+    $psi.FileName = $ExePath
+    $psi.WorkingDirectory = $WorkDir
     $psi.UseShellExecute = $false
     $psi.CreateNoWindow = $true
     $psi.RedirectStandardOutput = $true
     $psi.RedirectStandardError = $true
     $psi.StandardOutputEncoding = [System.Text.UTF8Encoding]::new($false)
     $psi.StandardErrorEncoding = [System.Text.UTF8Encoding]::new($false)
-    $allArgs = @('--run-module', $ModuleName) + $ModArgs
-    $escaped = $allArgs | ForEach-Object {
+    $escaped = $ToolArgs | ForEach-Object {
         if ($_ -match '[\s"]') { '"' + ($_ -replace '"', '\"') + '"' } else { $_ }
     }
     $psi.Arguments = ($escaped -join ' ')
@@ -97,6 +182,15 @@ function Invoke-AiModule {
     [void]$p.WaitForExit()
     $combined = (($outTask.GetAwaiter().GetResult() + "`n" + $errTask.GetAwaiter().GetResult())).Trim()
     return @{ Code = $p.ExitCode; Output = $combined }
+}
+
+function Invoke-AiModule {
+    param(
+        [string]$ModuleName,
+        [string[]]$ModArgs,
+        [int]$ExecTimeoutSec = 45
+    )
+    return (Invoke-NativeTool -ExePath $launcherExe -WorkDir $aiRoot -ToolArgs (@('--run-module', $ModuleName) + $ModArgs) -ExecTimeoutSec $ExecTimeoutSec)
 }
 
 function Test-Bf1ProcessReady {
@@ -146,9 +240,9 @@ function Wait-ReadyBf1Pid {
 
 function Invoke-FullInjection {
     param([int]$TargetPid, [int]$DiffLevel)
-    Write-InjectLog "Starting 30-hook injection into PID=$TargetPid, difficulty=$DiffLevel"
+    Write-InjectLog "Starting 30-hook + EmperorAI injection into PID=$TargetPid, difficulty=$DiffLevel"
 
-    foreach ($mod in @('base_patches', 'targeting_p2_patches', 'nav_patches', 'medic_safe_revive', 'nav_door_fix')) {
+    foreach ($mod in @('base_patches', 'targeting_p2_patches', 'nav_patches', 'medic_safe_revive', 'nav_door_fix', 'nav_corridor_v2')) {
         $res = Invoke-AiModule -ModuleName 'bf1_loader' -ModArgs @('--pid', "$TargetPid", 'apply', $mod)
         $low = $res.Output.ToLowerInvariant()
         if ($res.Code -eq 0 -or $low.Contains('already') -or $low.Contains('installed')) {
@@ -161,6 +255,9 @@ function Invoke-FullInjection {
             }
         }
     }
+
+    $mTune = Invoke-TuneMedicSafeRevive -TargetPid $TargetPid
+    Write-InjectLog "  [MedicTune] $mTune"
 
     foreach ($pname in @('revive-allow-offroute-nav', 'revive-allow-offroute-q', 'door-open-skip', 'conquest-spawn-ally-weight-4', 'conquest-spawn-ally-cap-60')) {
         $res = Invoke-AiModule -ModuleName 'patch_tool' -ModArgs @('apply', $pname, '--pid', "$TargetPid")
@@ -196,6 +293,9 @@ function Invoke-FullInjection {
         $res = Invoke-AiModule -ModuleName 'brain_loader' -ModArgs (@('--pid', "$TargetPid") + $cmdArgs)
         Write-InjectLog "  [Infantry] $($cmdArgs -join ' '): rc=$($res.Code)"
     }
+
+    $sbMsg = Invoke-EnableBrainSmokeBoost -TargetPid $TargetPid
+    Write-InjectLog "  [Infantry/SmokeBoost] $sbMsg"
 
     $vehState = Join-Path $backupsDir "vehicle_state_$TargetPid.json"
     $vehOk = $false
@@ -235,6 +335,28 @@ for ($attempt = 1; $attempt -le 3; $attempt++) {
     $res = Invoke-FullInjection -TargetPid $targetPid -DiffLevel $effDiff
     if ($res.Ok) {
         Write-InjectLog 'ALL 30 HOOKS INJECTED SUCCESSFULLY.'
+
+        # Optional/Bundled BF1-Emperor-AI (3 hooks)
+        $empDir = Join-Path $rt 'EmperorAI'
+        $empExe = Join-Path $empDir 'EmperorAILoader.exe'
+        if (Test-Path -LiteralPath $empExe) {
+            $rEmp = Invoke-NativeTool -ExePath $empExe -WorkDir $empDir -ToolArgs @('inject', '--pid', "$targetPid", '--enable', '1') -ExecTimeoutSec 20
+            $lastEmp = if ($rEmp.Output) { ($rEmp.Output -split "`r?`n")[-1] } else { '' }
+            Write-InjectLog "  [EmperorAI] rc=$($rEmp.Code) $lastEmp"
+        }
+
+        # Optional 50v50 One-Life Breakthrough (4 hooks, only when enabled.flag == 1)
+        $olDir  = Join-Path $rt 'OneLifeBreakthrough'
+        $olFlag = Join-Path $olDir 'enabled.flag'
+        $olExe  = Join-Path $olDir 'OneLifeLoader.exe'
+        if ((Test-Path -LiteralPath $olFlag) -and (Test-Path -LiteralPath $olExe)) {
+            $flagVal = (Get-Content -LiteralPath $olFlag -Raw -Encoding UTF8 -ErrorAction SilentlyContinue).Trim()
+            if ($flagVal -eq '1') {
+                $rOl = Invoke-NativeTool -ExePath $olExe -WorkDir $olDir -ToolArgs @('inject', '--pid', "$targetPid", '--enable', '1') -ExecTimeoutSec 20
+                $lastOl = if ($rOl.Output) { ($rOl.Output -split "`r?`n")[-1] } else { '' }
+                Write-InjectLog "  [OneLifeBreakthrough] rc=$($rOl.Code) $lastOl"
+            }
+        }
         exit 0
     }
     $snip = if ($res.Err) { $res.Err.Substring(0, [Math]::Min(120, $res.Err.Length)) } else { 'unknown' }

@@ -1,42 +1,52 @@
-# 战地™1 (帝皇版) — 一键整合包 / BF1 Emperor Edition
+# 战地™1 (帝皇版) — 一键整合包 / BF1 Emperor Edition (v2.0.0)
 
 专为《战地 1》（Battlefield 1）离线人机对战打造的全自动安装与一键启动整合包，同时面向**真人玩家双击使用**与 **AI Agent（Codex / Claude Code / Antigravity 等）非交互式一键部署**。
 
-> **免责与隐私边界**：本仓库及 Release 整合包**不包含** EA 游戏本体文件、官方二进制 DLL、任何个人 `config.txt` 账号密码、本地存档或 Steam 登录信息。首次安装时会自动从上游官方 Release 拉取并校验 `BF1Bot-AI-Enhanced`。
+> **免责与隐私边界**：本仓库及 Release 整合包**不包含** EA 游戏本体文件、官方二进制 DLL、任何个人 `config.txt` 账号密码、本地存档或 Steam 登录信息。首次安装时会自动从上游官方 Release 拉取并校验 `BF1Bot-AI-Enhanced` 与 `BF1-Emperor-AI`。
 
 ---
 
-## 核心特性
+## 核心特性（v2.0.0）
 
-1. **双引擎 30 钩强化 AI（默认最高难度 `4 = hell`）**
-   - 自动挂载 **`icarusky1/BF1Bot-AI-Enhanced v1.0.0`** 的 14 钩步兵大脑 (`bf1_ai_brain.dll`) + 16 钩载具大脑 (`bf1_vehicle_brain.dll`) + Layer 2 / 微补丁，无需打开第三方 GUI 启动器，也**无需本机安装 Python**。
-   - 默认人机数量：`Count=63`（64 人满编征服 / 行动大厅），支持热切换 0~4 档难度。
-2. **多核与社区平衡画质调校**
+1. **33 钩双引擎 + 帝皇战术 AI（默认最高难度 `4 = hell`）**
+   - 自动挂载 **`icarusky1/BF1Bot-AI-Enhanced v1.0.0`** 的 14 钩步兵大脑 (`bf1_ai_brain.dll`) + 16 钩载具大脑 (`bf1_vehicle_brain.dll`) + 全套 Layer 2（含 `nav_corridor_v2` 走廊导航与 `medic_safe_revive` 参数调优）+ 烟雾掩体增强 (`smoke_boost=0x0F`)，无需第三方 GUI 启动器，也**无需本机安装 Python**。
+   - 深度集成独立开源的 3 钩原生 C++ 战术大脑 **[`BF1-Emperor-AI v1.0.1`](https://github.com/balacccpbule-ux/BF1-Emperor-AI)**：
+     - **254 人全覆盖**：突破原版 79 人上限，覆盖 50v50 / 100+ 人大局中的全部 AI；
+     - **鼓励双方前线对冲 & 高攻击欲望防守反攻**：双方 45m 内见敌主动压进对枪，防守方遇袭/掉点直接锁敌强攻清点，安全期约 55% 先锋主动迎击靠近旗点 65m 内的进攻部队（全部采用真实存活敌军坐标，零崖边排队 Bug），交火绝不背身撤退；
+     - **二阶「物理脱困 + 寻路升级」防卡死**：采集真实移动意图（绝不打断架枪/狙击/救人），检测 2.5s 微观卡死与 6.5s 宏观绕圈，触发翻越跳跃 + 后撤侧滑，并逐级升级寻路（局部绕行 -> 跟随附近正常友军 -> 切点）；
+     - **玩家倒地 (`ManDown`) 医疗救援 & 战术热键**：`F11=AUTO / F9=FOLLOW(10人近卫) / F10=CHARGE(全军突击)`，玩家残血或倒地可救时自动调度 50m 内友军医疗兵前来拉人。
+2. **可选 4 钩「50v50 一命突破」硬核模式 (`BF1-OneLife-Breakthrough`)**
+   - 默认关闭（普通模式 64 人满编）；一键开启即切换至 `Breakthrough0` 50v50 满编（绝不改动账号密码）：
+     - **倒地保护**：玩家倒地 (`ManDown`) 等待医疗兵救治期间绝不处决队友、绝不提前判败；
+     - **回部署界面强制瞬时判败**：玩家跳过救援或流血回到部署界面后，先清场再调用原生 `ServerCapturePointEntity::setOwnerTeam` 将活跃旗点清回防守方 100% 占领，**强制跳过行动模式“点位不干净”加时判定**，立刻触发失败结算；
+     - **半数减员解锁双方 Bot 增援**：当前战区存活总人数跌破开局人数一半（`alive < opening / 2`）后，自动解锁双方 Bot 复活增援（玩家仍保持一命制）；攻下当前战区推进下一阶段后，自动重置 50v50 兵力并重新锁定为一命制。
+3. **多核与社区平衡画质调校**
    - 自动识别本机 CPU 核心/性能核数量生成 `user.cfg`，锁定 Frostbite 渲染线程与 `RenderAheadLimit 2`。
-   - 仅覆写 `PROFSAVE_profile` 中的 25 项 DX11 画质与后处理开关（保留玩家原有的分辨率、FOV、灵敏度与键位，并自动备份 `.bak`）。
-   - 部署社区调优版 `bf1bot_tweaks.ini`（进程优先级提升、禁用 EcoQoS 降频、高 L3/P-Core 亲和性、`soldier/vehicle` 脱困优化）。
-3. **ReShade 6.8.0 + REST + NiceGuy Shaders 光影预设**
-   - 预置 `ReShade.ini`（自动跳过首次教程横幅 + 反转深度）与 `ReShadePreset.ini`（`NGLighting` 全局光照/AO + `FastSharp` 轻量锐化）。
-   - 自动赋予配置文件 `BUILTIN\Users:(M)` 写入权限，彻底消除红字无法保存提示。
-4. **Windows 低完整性沙盒绕过 & Steam「战地™1 (帝皇版)」状态绑定**
-   - 自动将运行时目录放在正常完整性路径 `%LOCALAPPDATA%\BF1Emperor`（绕过聊天软件/浏览器下载目录常见的 Low Integrity 权限拦截）。
-   - 使用安全二进制 VDF 合并器，**保留你原有的全部非 Steam 游戏快捷方式**，仅新增或更新 **`战地™1 (帝皇版)`** 及其 `1238840` 官方封面网格图。
+   - 仅覆写 `PROFSAVE_profile` 中的 25 项 DX11 画质与后处理开关（保留原有分辨率、FOV、灵敏度与键位，并自动备份 `.bak`）。
+   - 部署社区调优版 `bf1bot_tweaks.ini`（进程优先级提升、禁用 EcoQoS 降频、高 L3/P-Core 亲和性、载具脱困与前线走廊修复）。
+4. **ReShade 6.8.0 + REST + NiceGuy Shaders 光影预设**
+   - 预置 `ReShade.ini`（自动跳过首次教程横幅 + 反转深度）与 `ReShadePreset.ini`（`NGLighting` 全局光照/AO + `FastSharp` 轻量锐化），自动赋权彻底消除红字无法保存提示。
+5. **Windows 低完整性沙盒绕过 & Steam「战地™1 (帝皇版)」状态绑定**
+   - 自动将运行时目录隔离在正常完整性路径 `%LOCALAPPDATA%\BF1Emperor`（绕过下载目录常见的 Low Integrity 权限拦截）。
+   - 安全二进制 `shortcuts.vdf` 合并器保留全部已有非 Steam 快捷方式，仅新增/更新 **`战地™1 (帝皇版)`** 及其 `1238840` 官方封面网格图。
 
 ---
 
 ## 真人玩家 3 步快速开始
 
 1. **下载整合包**
-   - 前往 [Releases](https://github.com/balacccpbule-ux/BF1-Emperor-Edition/releases) 下载最新 `BF1-Emperor-Edition-v1.0.0.zip`（含内置 ReShade 与着色器），解压到任意英文或中文路径。
-   - *(也可直接 `git clone` 本仓库，`setup.ps1` 支持联网补全资源。)*
+   - 前往 [Releases](https://github.com/balacccpbule-ux/BF1-Emperor-Edition/releases) 下载最新 `BF1-Emperor-Edition-v2.0.0.zip`（内置 ReShade + `BF1-Emperor-AI v1.0.1` + `OneLifeBreakthrough`），解压到任意路径。
+   - *(也可直接 `git clone` 本仓库，`setup.ps1` 会自动联网拉取并 SHA-256 校验 `BF1Bot-AI-Enhanced` 与 `BF1-Emperor-AI`。)*
 2. **双击 [`一键安装并启动.bat`](一键安装并启动.bat)**
    - 自动检测本机 Steam / EA 版战地 1 目录与 Steam 客户端；
-   - 自动从 `icarusky1/BF1Bot-AI-Enhanced` 官方 Release 拉取并 SHA-256 校验 `BF1BotAI`（若游戏目录已有 `BF1OFFLINE.exe` 则只下 25 MB 轻量版，全新目录则自动拉取 909 MB 完整离线底座）；
-   - 自动写入全部优化配置、安装 ReShade 预设、绑定 Steam 状态并生成桌面/目录快捷方式 `战地1 帝皇版.lnk`。
-   - 若游戏目录尚无 EA 账号凭据，安装脚本会生成 `config.txt` 并提示你填入离线测试账号后再次双击启动。
-3. **日常游玩**
-   - 双击 **`战地1 帝皇版.lnk`** 或 **`一键启动战地1帝皇版.bat`**，Steam 好友列表将自动显示 **`正在玩 战地™1 (帝皇版)`**，后台静默等待游戏就绪并完成 30 钩最高难度 AI 挂载。
-   - 想对局中或启动前调整难度：双击 **`切换AI难度.bat`**（`0=超新手 / 1=新手 / 2=无限制 / 3=困难 / 4=地狱`）。
+   - 自动拉取并校验 `BF1BotAI`（已有 `BF1OFFLINE.exe` 仅下 25 MB 轻量版，全新目录自动拉取 909 MB 完整底座）；
+   - 自动写入优化配置、部署 ReShade 与全部 AI/一命模块、绑定 Steam 状态并生成 `战地1 帝皇版.lnk`。
+   - 若游戏目录尚无 EA 账号凭据，会生成 `config.txt` 并提示填写离线测试账号后再次双击启动。
+3. **日常游玩与快捷控制**
+   - **[`一键启动战地1帝皇版.bat`](一键启动战地1帝皇版.bat)** / `战地1 帝皇版.lnk`：Steam 显示 **`正在玩 战地™1 (帝皇版)`**，后台自动完成 33 钩最高难度 AI 挂载。
+   - **[`切换AI难度.bat`](切换AI难度.bat)**：热切换 `0=超新手 / 1=新手 / 2=无限制 / 3=困难 / 4=地狱`。
+   - **[`查看帝皇AI实时战况.bat`](查看帝皇AI实时战况.bat)** / **[`切换帝皇AI战术指令.bat`](切换帝皇AI战术指令.bat)**：查看 3 钩战术大脑实时计数器或切换 `AUTO / FOLLOW / CHARGE`。
+   - **[`开启50v50一命突破模式.bat`](开启50v50一命突破模式.bat)** / **[`关闭一命突破模式(恢复普通).bat`](关闭一命突破模式(恢复普通).bat)** / **[`查看一命突破战局状态.bat`](查看一命突破战局状态.bat)**：一键开关 50v50 一命突破模式或查看实时战局统计。
 
 ---
 
@@ -48,7 +58,7 @@
 
 ## 常见问题
 
-- **启动时提示“游戏配置文件不可用”**：通常是因为 Steam 尚未重新加载 `shortcuts.vdf` 却直接呼起了旧 `AppID`。关闭游戏后双击 **`修复Steam状态显示.bat`** 即可自动刷新并对齐。
+- **启动时提示“游戏配置文件不可用”**：关闭游戏后双击 **[`修复Steam状态显示.bat`](修复Steam状态显示.bat)** 即可自动刷新并对齐 `shortcuts.vdf`。
 - **需要切回正版线上联机**：切回在线前请备份并移除游戏目录内的 `dinput8.dll`、`bf1bot.dll`、`2042LSX.dll`、`dxgi.dll` 与 `ReshadeEffectShaderToggler.addon64`，并还原离线覆盖前的 `dbdata.dll.online_bak`。
 - **网络下载 GitHub 慢或需代理**：运行 `scripts\setup.ps1 -Proxy http://127.0.0.1:7890`（或由脚本自动读取系统代理/常用本地代理端口）。
 
@@ -57,5 +67,6 @@
 ## 致谢
 
 - [`Misaka_Mikoto_01`](https://space.bilibili.com/519603070) — BF1BOT 离线对战底层框架原作者
-- [`icarusky1/BF1Bot-AI-Enhanced`](https://github.com/icarusky1/BF1Bot-AI-Enhanced) — 独立步兵大脑 `bf1_ai_brain` & 载具大脑 `bf1_vehicle_brain` 作者
+- [`icarusky1/BF1Bot-AI-Enhanced`](https://github.com/icarusky1/BF1Bot-AI-Enhanced) — 30 钩独立步兵大脑 `bf1_ai_brain` & 载具大脑 `bf1_vehicle_brain` 作者
+- [`balacccpbule-ux/BF1-Emperor-AI`](https://github.com/balacccpbule-ux/BF1-Emperor-AI) — 3 钩 254 人帝皇战术 AI 独立增强模组
 - ReShade 6.8.0 / REST (`ReshadeEffectShaderToggler`) / NiceGuy Shaders 开源社区
