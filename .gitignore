@@ -1,0 +1,22 @@
+# Release artifacts & staged payloads (not tracked in git; uploaded to GitHub Releases)
+dist/
+payload/
+runtime/
+*.zip
+*.log
+
+# User secrets & game binaries (never commit)
+config.txt
+license_cache.txt
+BF1Offline.db
+BF1OFFLINE.exe
+bf1bot.dll
+2042LSX.dll
+dbdata.dll
+dxgi.dll
+*.addon64
+*.bak*
+__pycache__/
+*.pyc
+.DS_Store
+Thumbs.db

@@ -1,0 +1,6 @@
+Thread.ProcessorCount {{THREADS}}
+Thread.MaxProcessorCount {{THREADS}}
+Thread.MinFreeProcessorCount 0
+Thread.JobThreadPriority 0
+GstRender.Thread.MaxProcessorCount {{THREADS}}
+RenderDevice.RenderAheadLimit 2

@@ -1,0 +1,35 @@
+# 在这里设置你的EA账号密码（仅保存在本地游戏目录 config.txt，切勿上传）
+EA_email=your_ea_email@example.com
+EA_password=your_ea_password_here
+
+# 游戏内id
+[Player]
+Name=Emperor_Player
+
+# 默认匹配模式
+[Match]
+Mode=Conquest0
+
+[Bots]
+# 人机数量（63 = 64人满编大厅；如需更高压力测试可手动调整）
+Count=63
+# 允许人机使用刺刀
+BayonetCharge=1
+AimErrorPercent=45
+ArmorResponse=1
+DefenderCounterattack=1
+Squad=1
+
+# 残留兼容配置
+[Progression]
+XPPerRank=10000
+MaxRank=100
+
+[Operations]
+# 行动模式兵力（-1保留为原版设置）
+InitialTickets=-1
+Battalion2Tickets=-1
+Battalion3Tickets=-1
+Battalion4Tickets=-1
+SectorMinimumTickets=-1
+RetreatKillTickets=-1

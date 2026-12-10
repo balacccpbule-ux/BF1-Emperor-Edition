@@ -1,0 +1,37 @@
+{
+  "name": "BF1-Emperor-Edition",
+  "displayName": "战地™1 (帝皇版)",
+  "version": "1.0.0",
+  "steam": {
+    "appName": "战地™1 (帝皇版)",
+    "officialAppId": "1238840",
+    "defaultExe": "\"C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe\""
+  },
+  "defaults": {
+    "difficulty": 4,
+    "difficultyName": "hell",
+    "botCount": 63,
+    "phase1Flags": "0x3F",
+    "phase2Flags": "0x7FFF",
+    "vehicleFlags": "0x7CF",
+    "tankMode": 0,
+    "perfMode": "on"
+  },
+  "upstream": {
+    "repo": "icarusky1/BF1Bot-AI-Enhanced",
+    "tag": "v1.0.0",
+    "expectedBf1BotDllSha256": "4516018D57128B9F563F332DD0148BAFB064581558170DB6907C097C8C10285E",
+    "portable": {
+      "fileName": "BF1BotAI-Portable-v1.0.0.zip",
+      "url": "https://github.com/icarusky1/BF1Bot-AI-Enhanced/releases/download/v1.0.0/BF1BotAI-Portable-v1.0.0.zip",
+      "sha256": "3C7E0B638BE12E898954D4E663C4F0B1FB11C2B7C32C34E480997742B8EF1019",
+      "size": 25088190
+    },
+    "full": {
+      "fileName": "BF1BotAI-Full-v1.0.0.zip",
+      "url": "https://github.com/icarusky1/BF1Bot-AI-Enhanced/releases/download/v1.0.0/BF1BotAI-Full-v1.0.0.zip",
+      "sha256": "8E1FEB68DA3D068EEC96712A19A32F5C1FE8148C405C43D26C6C8561DAE26364",
+      "size": 909699125
+    }
+  }
+}
