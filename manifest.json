@@ -1,7 +1,7 @@
 {
   "name": "BF1-Emperor-Edition",
   "displayName": "战地™1 (帝皇版)",
-  "version": "2.0.2",
+  "version": "2.0.3",
   "steam": {
     "appName": "战地™1 (帝皇版)",
     "officialAppId": "1238840",
@@ -40,10 +40,10 @@
   },
   "emperorAi": {
     "repo": "balacccpbule-ux/BF1-Emperor-AI",
-    "tag": "v1.0.2",
-    "fileName": "BF1-Emperor-AI-v1.0.2-win-x64.zip",
-    "url": "https://github.com/balacccpbule-ux/BF1-Emperor-AI/releases/download/v1.0.2/BF1-Emperor-AI-v1.0.2-win-x64.zip",
-    "sha256": "24F9CF07A31EB0BF755553380E85B6176B1A9F06287E8A02A915A9CFE45574FC",
-    "size": 899237
+    "tag": "v1.0.3",
+    "fileName": "BF1-Emperor-AI-v1.0.3-win-x64.zip",
+    "url": "https://github.com/balacccpbule-ux/BF1-Emperor-AI/releases/download/v1.0.3/BF1-Emperor-AI-v1.0.3-win-x64.zip",
+    "sha256": "EC8A495DAF7ADD4EB9492CBE624819F762A5D162373C5AB606FB8FE3C6FF70DE",
+    "size": 911709
   }
 }
