@@ -1,4 +1,4 @@
-# AGENTS.md — Automated Runbook for AI Coding / Ops Agents (v2.0.0)
+# AGENTS.md — Automated Runbook for AI Coding / Ops Agents (v2.0.1)
 
 This repository provides a **zero-Python**, deterministic, non-interactive installation and one-click launch toolchain for **Battlefield 1 Offline Emperor Edition (`战地™1 (帝皇版)`)** on Windows x64 (`Windows PowerShell 5.1+`).
 
@@ -29,7 +29,7 @@ powershell.exe -NoLogo -NoProfile -ExecutionPolicy Bypass -File ".\scripts\setup
 1. **Zero Python Dependency**: All orchestration (`setup.ps1`, `launch.ps1`, `bind_steam.ps1`, `inject_enhanced_ai.ps1`, `apply_configs.ps1`, `set_difficulty.ps1`, `emperor_ai_ctl.ps1`, `toggle_onelife.ps1`) runs natively on Windows PowerShell 5.1 + .NET Framework. `BF1BotLauncher.exe --run-module ...` carries its own embedded Python runtime.
 2. **33-Hook AI Stack + Optional 4-Hook OneLife**:
    - `inject_enhanced_ai.ps1` applies Layer 2 (`base_patches`, `targeting_p2_patches`, `nav_patches`, `medic_safe_revive` + memory tuning, `nav_door_fix`, `nav_corridor_v2`), 5 micro-patches, 14-hook `bf1_ai_brain` (+ `smoke_boost=0x0F`), 16-hook `bf1_vehicle_brain`, and 3-hook **`BF1-Emperor-AI v1.0.1`** (`balacccpbule-ux/BF1-Emperor-AI`: 254-bot clash, aggressive defender counter-assault, 2-tier physical+nav anti-stuck, Human ManDown medic rescue).
-   - When `<RuntimeDir>\OneLifeBreakthrough\enabled.flag` is `1`, it also injects the 4-hook **`BF1-OneLife-Breakthrough`** module (`modules\OneLifeBreakthrough\`: ManDown revive protection, instant unclean-flag Overtime skip via `ServerCapturePointEntity::setOwnerTeam`, and half-strength dual-side bot respawn).
+   - When `<RuntimeDir>\OneLifeBreakthrough\enabled.flag` is `1`, it also injects the 4-hook **`BF1-OneLife-Breakthrough`** module (`modules\OneLifeBreakthrough\`: 100-ticket Operations wave per sector, ManDown revive protection, instant unclean-flag Overtime skip via `ServerCapturePointEntity::setOwnerTeam`, and half-strength dual-side bot respawn).
 3. **Windows Low Integrity Bypass**: If the repo is extracted inside a Low-Integrity directory (`S-1-16-4096`), `setup.ps1` isolates runtime executables (`BF1BotAI/`, `EmperorAI/`, `OneLifeBreakthrough/`, `inject_enhanced_ai.ps1`, `bf1_steam_launch.ps1`, `state.json`) under `%LOCALAPPDATA%\BF1Emperor` (`-RuntimeDir` override supported) so `BF1OFFLINE.exe` runs at Medium Integrity.
 4. **Steam `steam_appid.txt` Hijack Prevention**: `bind_steam.ps1` sets `shortcuts.vdf` `StartDir` to `"<RuntimeDir>\"` (outside `$GameDir`) so Steam displays **`战地™1 (帝皇版)`** instead of hijacking back to `Battlefield™ 1`.
 5. **Safe Binary `shortcuts.vdf` Merger**: `bind_steam.ps1` preserves ALL existing non-Steam shortcuts in `shortcuts.vdf`, upserting only the `战地™1 (帝皇版)` entry (`appid = (CRC32(UTF8(Exe + AppName)) | 0x80000000)`).

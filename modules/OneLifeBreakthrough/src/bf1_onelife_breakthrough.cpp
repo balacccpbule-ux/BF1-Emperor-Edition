@@ -48,7 +48,7 @@ constexpr uint64_t BOT_PERSONA_PREFIX_MASK = 0xFFFFFFFFFFFFFF00ULL;
 constexpr uint64_t BOT_PERSONA_PREFIX_VAL  = 0x4246314400000000ULL;
 constexpr uint32_t DEAD_CLEAR_TICKS_THRESH = 5;  // ~0.5s confirmation AFTER ManDown ends
 constexpr uint32_t HUMAN_DEAD_CLEAR_THRESH = 8;  // ~0.8s confirmation ONLY after ManDown ends (deploy screen)
-constexpr int32_t  RESET_TICKET_COUNT      = 50;
+constexpr int32_t  RESET_TICKET_COUNT      = 100;
 
 OneLifeSharedState& g_shared = g_ol_shared;
 uint8_t   g_bot_state[OL_MAX_BOTS]        = {};
@@ -275,7 +275,7 @@ void EnforceSingleBattalion(uintptr_t bf1_base) {
     }
 }
 
-void RefillTickets50(uintptr_t bf1bot_base, uintptr_t bf1_base) {
+void RefillTickets(uintptr_t bf1bot_base, uintptr_t bf1_base) {
     int32_t target = RESET_TICKET_COUNT;
     SafeWrite(bf1bot_base + RVA_OPS_MIN_TICKETS, target);
 
@@ -345,7 +345,7 @@ void ResetForcesForNewSector(uintptr_t bf1bot_base, uintptr_t bf1_base, const ch
     g_shared.sector_number += 1;
     g_shared.sector_resets += 1;
 
-    RefillTickets50(bf1bot_base, bf1_base);
+    RefillTickets(bf1bot_base, bf1_base);
     LogEvent("SECTOR_RESET reason=%s sector=%d tick=%llu resets=%llu",
              reason, g_shared.sector_number,
              static_cast<unsigned long long>(now_tick),
@@ -566,7 +566,7 @@ __declspec(dllexport) void __stdcall OL_OnServerTick() {
     if (world != g_shared.last_world || gen != g_shared.last_gen) {
         ResetAllRoundData(world, gen);
         EnforceSingleBattalion(bf1_base);
-        RefillTickets50(bf1bot_base, bf1_base);
+        RefillTickets(bf1bot_base, bf1_base);
         LogEvent("ROUND_START world=0x%llX gen=%u mode=%d",
                  static_cast<unsigned long long>(world), gen, mode);
     } else {

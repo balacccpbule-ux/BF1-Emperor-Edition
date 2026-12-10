@@ -1,4 +1,4 @@
-# 战地™1 (帝皇版) — 一键整合包 / BF1 Emperor Edition (v2.0.0)
+# 战地™1 (帝皇版) — 一键整合包 / BF1 Emperor Edition (v2.0.1)
 
 专为《战地 1》（Battlefield 1）离线人机对战打造的全自动安装与一键启动整合包，同时面向**真人玩家双击使用**与 **AI Agent（Codex / Claude Code / Antigravity 等）非交互式一键部署**。
 
@@ -6,7 +6,7 @@
 
 ---
 
-## 核心特性（v2.0.0）
+## 核心特性（v2.0.1）
 
 1. **33 钩双引擎 + 帝皇战术 AI（默认最高难度 `4 = hell`）**
    - 自动挂载 **`icarusky1/BF1Bot-AI-Enhanced v1.0.0`** 的 14 钩步兵大脑 (`bf1_ai_brain.dll`) + 16 钩载具大脑 (`bf1_vehicle_brain.dll`) + 全套 Layer 2（含 `nav_corridor_v2` 走廊导航与 `medic_safe_revive` 参数调优）+ 烟雾掩体增强 (`smoke_boost=0x0F`)，无需第三方 GUI 启动器，也**无需本机安装 Python**。
@@ -16,10 +16,10 @@
      - **二阶「物理脱困 + 寻路升级」防卡死**：采集真实移动意图（绝不打断架枪/狙击/救人），检测 2.5s 微观卡死与 6.5s 宏观绕圈，触发翻越跳跃 + 后撤侧滑，并逐级升级寻路（局部绕行 -> 跟随附近正常友军 -> 切点）；
      - **玩家倒地 (`ManDown`) 医疗救援 & 战术热键**：`F11=AUTO / F9=FOLLOW(10人近卫) / F10=CHARGE(全军突击)`，玩家残血或倒地可救时自动调度 50m 内友军医疗兵前来拉人。
 2. **可选 4 钩「50v50 一命突破」硬核模式 (`BF1-OneLife-Breakthrough`)**
-   - 默认关闭（普通模式 64 人满编）；一键开启即切换至 `Breakthrough0` 50v50 满编（绝不改动账号密码）：
+   - 默认关闭（普通模式 64 人满编）；一键开启即切换至 `Breakthrough0` 50v50 满编（每阶段 100 进攻兵力，绝不改动账号密码）：
      - **倒地保护**：玩家倒地 (`ManDown`) 等待医疗兵救治期间绝不处决队友、绝不提前判败；
      - **回部署界面强制瞬时判败**：玩家跳过救援或流血回到部署界面后，先清场再调用原生 `ServerCapturePointEntity::setOwnerTeam` 将活跃旗点清回防守方 100% 占领，**强制跳过行动模式“点位不干净”加时判定**，立刻触发失败结算；
-     - **半数减员解锁双方 Bot 增援**：当前战区存活总人数跌破开局人数一半（`alive < opening / 2`）后，自动解锁双方 Bot 复活增援（玩家仍保持一命制）；攻下当前战区推进下一阶段后，自动重置 50v50 兵力并重新锁定为一命制。
+     - **半数减员解锁双方 Bot 增援**：当前战区存活总人数跌破开局人数一半（`alive < opening / 2`）后，自动解锁双方 Bot 复活增援（玩家仍保持一命制）；攻下当前战区推进下一阶段后，自动重置 50v50 兵力、补满 100 进攻兵力并重新锁定为一命制。
 3. **多核与社区平衡画质调校**
    - 自动识别本机 CPU 核心/性能核数量生成 `user.cfg`，锁定 Frostbite 渲染线程与 `RenderAheadLimit 2`。
    - 仅覆写 `PROFSAVE_profile` 中的 25 项 DX11 画质与后处理开关（保留原有分辨率、FOV、灵敏度与键位，并自动备份 `.bak`）。
@@ -35,7 +35,7 @@
 ## 真人玩家 3 步快速开始
 
 1. **下载整合包**
-   - 前往 [Releases](https://github.com/balacccpbule-ux/BF1-Emperor-Edition/releases) 下载最新 `BF1-Emperor-Edition-v2.0.0.zip`（内置 ReShade + `BF1-Emperor-AI v1.0.1` + `OneLifeBreakthrough`），解压到任意路径。
+   - 前往 [Releases](https://github.com/balacccpbule-ux/BF1-Emperor-Edition/releases) 下载最新 `BF1-Emperor-Edition-v2.0.1.zip`（内置 ReShade + `BF1-Emperor-AI v1.0.1` + `OneLifeBreakthrough`），解压到任意路径。
    - *(也可直接 `git clone` 本仓库，`setup.ps1` 会自动联网拉取并 SHA-256 校验 `BF1Bot-AI-Enhanced` 与 `BF1-Emperor-AI`。)*
 2. **双击 [`一键安装并启动.bat`](一键安装并启动.bat)**
    - 自动检测本机 Steam / EA 版战地 1 目录与 Steam 客户端；
