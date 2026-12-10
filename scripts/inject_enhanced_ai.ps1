@@ -39,7 +39,7 @@ if ($Difficulty -ge 0 -and $Difficulty -le 4) {
 
 $phase1Flags = '0x3F'
 $phase2Flags = '0x7FFF'
-$vehicleFlags = '0x7CF'
+$vehicleFlags = '0x3CF'
 
 if ($DryRun) {
     $hasEmp = Test-Path -LiteralPath (Join-Path $rt 'EmperorAI\EmperorAILoader.exe')

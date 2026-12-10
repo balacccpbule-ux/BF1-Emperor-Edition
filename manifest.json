@@ -1,7 +1,7 @@
 {
   "name": "BF1-Emperor-Edition",
   "displayName": "战地™1 (帝皇版)",
-  "version": "2.0.1",
+  "version": "2.0.2",
   "steam": {
     "appName": "战地™1 (帝皇版)",
     "officialAppId": "1238840",
@@ -13,7 +13,7 @@
     "botCount": 63,
     "phase1Flags": "0x3F",
     "phase2Flags": "0x7FFF",
-    "vehicleFlags": "0x7CF",
+    "vehicleFlags": "0x3CF",
     "tankMode": 0,
     "perfMode": "on",
     "smokeBoost": "0x0F",
@@ -40,10 +40,10 @@
   },
   "emperorAi": {
     "repo": "balacccpbule-ux/BF1-Emperor-AI",
-    "tag": "v1.0.1",
-    "fileName": "BF1-Emperor-AI-v1.0.1-win-x64.zip",
-    "url": "https://github.com/balacccpbule-ux/BF1-Emperor-AI/releases/download/v1.0.1/BF1-Emperor-AI-v1.0.1-win-x64.zip",
-    "sha256": "B7856F5A38253FC60FE12147807286AC16CDB8AD357A0D5216272C9156616CD0",
-    "size": 894468
+    "tag": "v1.0.2",
+    "fileName": "BF1-Emperor-AI-v1.0.2-win-x64.zip",
+    "url": "https://github.com/balacccpbule-ux/BF1-Emperor-AI/releases/download/v1.0.2/BF1-Emperor-AI-v1.0.2-win-x64.zip",
+    "sha256": "24F9CF07A31EB0BF755553380E85B6176B1A9F06287E8A02A915A9CFE45574FC",
+    "size": 899237
   }
 }
