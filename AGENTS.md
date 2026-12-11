@@ -1,4 +1,4 @@
-# AGENTS.md — Automated Runbook for AI Coding / Ops Agents (v2.0.5)
+# AGENTS.md — Automated Runbook for AI Coding / Ops Agents (v2.0.6)
 
 This repository provides a **zero-Python**, deterministic, non-interactive installation and one-click launch toolchain for **Battlefield 1 Offline Emperor Edition (`战地™1 (帝皇版)`)** on Windows x64 (`Windows PowerShell 5.1+`).
 
@@ -19,7 +19,7 @@ powershell.exe -NoLogo -NoProfile -ExecutionPolicy Bypass -File ".\scripts\setup
   -GameDir "Q:\SteamLibrary\steamapps\common\Battlefield 1" `
   -Proxy "http://127.0.0.1:7890" `
   -Difficulty 4 `
-  -BotCount 63 `
+  -BotCount 79 `
   -NonInteractive `
   -AutoLaunch
 ```
@@ -49,7 +49,7 @@ powershell.exe -NoLogo -NoProfile -ExecutionPolicy Bypass -File ".\scripts\setup
 | `scripts\inject_enhanced_ai.ps1` | Headless 33-hook AI (+ optional 4-hook OneLife) injector | `-RuntimeDir`, `-Difficulty <0..4>`, `-TimeoutSec`, `-DryRun` |
 | `scripts\set_difficulty.ps1` | Set persistent + live AI difficulty | `-Level <0..4>`, `-RuntimeDir` |
 | `scripts\emperor_ai_ctl.ps1` | Inspect/control `BF1-Emperor-AI` (`status`, `order`, `inject`, `rollback`) | `-Action <status\|order\|inject\|rollback>`, `-Order <auto\|follow\|charge>`, `-RuntimeDir`, `-DryRun` |
-| `scripts\toggle_onelife.ps1` | Toggle 50v50 One-Life Breakthrough mode & inspect status | `-Enable`, `-Disable`, `-Status`, `-GameDir`, `-RuntimeDir` |
+| `scripts\toggle_onelife.ps1` | Toggle 40v40 One-Life Breakthrough mode & inspect status | `-Enable`, `-Disable`, `-Status`, `-GameDir`, `-RuntimeDir` |
 
 ## 4. Verification Checklist for Agents
 

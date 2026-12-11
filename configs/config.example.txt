@@ -11,8 +11,8 @@ Name=Emperor_Player
 Mode=Conquest0
 
 [Bots]
-# 人机数量（63 = 64人满编大厅；如需更高压力测试可手动调整）
-Count=63
+# 人机数量（79 = 40v40 共 80 人满编大厅；如需更高压力测试可手动调整）
+Count=79
 # 允许人机使用刺刀
 BayonetCharge=1
 AimErrorPercent=45

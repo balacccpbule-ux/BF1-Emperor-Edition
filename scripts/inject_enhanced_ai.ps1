@@ -345,7 +345,7 @@ for ($attempt = 1; $attempt -le 3; $attempt++) {
             Write-InjectLog "  [EmperorAI] rc=$($rEmp.Code) $lastEmp"
         }
 
-        # Optional 50v50 One-Life Breakthrough (4 hooks, only when enabled.flag == 1)
+        # Optional 40v40 One-Life Breakthrough (4 hooks, only when enabled.flag == 1)
         $olDir  = Join-Path $rt 'OneLifeBreakthrough'
         $olFlag = Join-Path $olDir 'enabled.flag'
         $olExe  = Join-Path $olDir 'OneLifeLoader.exe'

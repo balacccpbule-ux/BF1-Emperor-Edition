@@ -2,7 +2,7 @@
     [string]$GameDir,
     [string]$RuntimeDir,
     [int]$Difficulty = 4,
-    [int]$BotCount = 63,
+    [int]$BotCount = 79,
     [string]$Proxy,
     [switch]$SkipReShade,
     [switch]$SkipSteam,
@@ -193,7 +193,7 @@ if ((Test-Path -LiteralPath (Join-Path $empPayload 'bf1_emperor_ai.dll')) -and
     if (Test-Path -LiteralPath $empTmp) { Remove-Item -LiteralPath $empTmp -Recurse -Force -ErrorAction SilentlyContinue }
 }
 
-# 2c. Deploy optional 50v50 One-Life Breakthrough (4 hooks) into Normal-IL runtime dir
+# 2c. Deploy optional 40v40 One-Life Breakthrough (4 hooks) into Normal-IL runtime dir
 $olDir = Join-Path $rt 'OneLifeBreakthrough'
 $olPayload = Join-Path $repoRoot 'payload\onelife'
 if ((Test-Path -LiteralPath (Join-Path $olPayload 'bf1_onelife_breakthrough.dll')) -and
@@ -204,7 +204,7 @@ if ((Test-Path -LiteralPath (Join-Path $olPayload 'bf1_onelife_breakthrough.dll'
     if (-not (Test-Path -LiteralPath $olFlagPath)) {
         [System.IO.File]::WriteAllText($olFlagPath, '0', $utf8NoBom)
     }
-    Write-Host "  [OneLife] 已部署 50v50 一命突破可选模块到 $olDir" -ForegroundColor Green
+    Write-Host "  [OneLife] 已部署 40v40 一命突破可选模块到 $olDir" -ForegroundColor Green
 }
 
 # 3. Apply all Emperor configs (user.cfg, bf1bot_tweaks.ini, config.txt [Bots], PROFSAVE_profile, ReShade)

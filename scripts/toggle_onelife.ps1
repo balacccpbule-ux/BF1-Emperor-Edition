@@ -99,14 +99,14 @@ function Update-IniSectionKeys {
 function Read-SafeGameSettings {
     $res = @{
         Mode = 'Conquest0'
-        Count = '63'
+        Count = '79'
         InitialTickets = '-1'
         Battalion2Tickets = '-1'
         Battalion3Tickets = '-1'
         Battalion4Tickets = '-1'
         SectorMinimumTickets = '-1'
         RetreatKillTickets = '-1'
-        MatchPlayerLimit = '0'
+        MatchPlayerLimit = '80'
     }
     if (Test-Path -LiteralPath $cfgPath) {
         $sec = ''
@@ -131,7 +131,7 @@ function Read-SafeGameSettings {
 if ($Status -or (-not $Enable -and -not $Disable)) {
     $curFlag = if (Test-Path -LiteralPath $flagPath) { (Get-Content -LiteralPath $flagPath -Raw).Trim() } else { '0' }
     $cur = Read-SafeGameSettings
-    Write-Host '=== 50v50 一命突破模组状态 ===' -ForegroundColor Cyan
+    Write-Host '=== 40v40 一命突破模组状态 ===' -ForegroundColor Cyan
     Write-Host "  运行时目录         : $olDir"
     Write-Host "  enabled.flag       : $curFlag"
     Write-Host "  [Match] Mode       : $($cur.Mode)"
@@ -148,17 +148,17 @@ if ($Status -or (-not $Enable -and -not $Disable)) {
 }
 
 if ($Enable) {
-    Write-Host '=== 正在开启【50v50 一命突破模式】模组 ===' -ForegroundColor Cyan
+    Write-Host '=== 正在开启【40v40 一命突破模式】模组 ===' -ForegroundColor Cyan
     if (-not (Test-Path -LiteralPath $prevPath)) {
         $prev = Read-SafeGameSettings
-        if ($prev.Mode -ne 'Breakthrough0' -or $prev.Count -ne '99') {
+        if ($prev.Mode -ne 'Breakthrough0' -or $prev.Count -ne '79') {
             [System.IO.File]::WriteAllText($prevPath, ($prev | ConvertTo-Json), $utf8NoBom)
         }
     }
 
     Update-IniSectionKeys -FilePath $cfgPath -SectionUpdates @{
         'Match' = [ordered]@{ 'Mode' = 'Breakthrough0' }
-        'Bots'  = [ordered]@{ 'Count' = '99' }
+        'Bots'  = [ordered]@{ 'Count' = '79' }
         'Operations' = [ordered]@{
             'InitialTickets'       = '100'
             'Battalion2Tickets'    = '100'
@@ -170,12 +170,12 @@ if ($Enable) {
     }
     if (Test-Path -LiteralPath $tweaksPath) {
         Update-IniSectionKeys -FilePath $tweaksPath -SectionUpdates @{
-            'teams' = [ordered]@{ 'match_player_limit' = '100' }
+            'teams' = [ordered]@{ 'match_player_limit' = '80' }
         }
     }
 
     [System.IO.File]::WriteAllText($flagPath, '1', $utf8NoBom)
-    Write-Host '[1/2] 已安全配置 config.txt (Breakthrough0 + Count=99 + Operations 100兵力) 与 match_player_limit=100（未触动账号密码）。' -ForegroundColor Green
+    Write-Host '[1/2] 已安全配置 config.txt (Breakthrough0 + Count=79 + Operations 100兵力) 与 match_player_limit=80（未触动账号密码）。' -ForegroundColor Green
 
     $procs = @(Get-Process -Name 'BF1OFFLINE' -ErrorAction SilentlyContinue)
     if ($procs.Count -gt 0 -and (Test-Path -LiteralPath $loaderExe)) {
@@ -189,7 +189,7 @@ if ($Enable) {
         }
         Write-Host '[2/2] 已向运行中的游戏实时激活一命突破模组。' -ForegroundColor Green
     } else {
-        Write-Host '[2/2] 已开启自动挂载，下次启动游戏即进入 50v50 一命突破模式。' -ForegroundColor Green
+        Write-Host '[2/2] 已开启自动挂载，下次启动游戏即进入 40v40 一命突破模式。' -ForegroundColor Green
     }
     exit 0
 }
@@ -198,14 +198,14 @@ if ($Disable) {
     Write-Host '=== 正在关闭【一命突破模式】并恢复普通配置 ===' -ForegroundColor Cyan
     $restore = @{
         Mode = 'Conquest0'
-        Count = '63'
+        Count = '79'
         InitialTickets = '-1'
         Battalion2Tickets = '-1'
         Battalion3Tickets = '-1'
         Battalion4Tickets = '-1'
         SectorMinimumTickets = '-1'
         RetreatKillTickets = '-1'
-        MatchPlayerLimit = '0'
+        MatchPlayerLimit = '80'
     }
     if (Test-Path -LiteralPath $prevPath) {
         try {

@@ -1,6 +1,6 @@
 ﻿param(
     [string]$GameDir,
-    [int]$BotCount = 63,
+    [int]$BotCount = 79,
     [switch]$SkipReShade,
     [switch]$SkipProfSave,
     [switch]$DryRun
@@ -41,11 +41,18 @@ if ($DryRun) {
 # 2. bf1bot_tweaks.ini
 $tweaksSrc = Join-Path $configsDir 'bf1bot_tweaks.ini'
 $tweaksDst = Join-Path $GameDir 'bf1bot_tweaks.ini'
+$targetPlayerLimit = $BotCount + 1
 if ($DryRun) {
-    Write-Host "[DryRun] 将部署 $tweaksDst" -ForegroundColor Cyan
+    Write-Host "[DryRun] 将部署 $tweaksDst (match_player_limit=$targetPlayerLimit)" -ForegroundColor Cyan
 } else {
-    Copy-Item -LiteralPath $tweaksSrc -Destination $tweaksDst -Force
-    Write-Host '[2/5] 已应用 bf1bot_tweaks.ini（性能调度 + P核/L3亲和性 + 载具/步兵脱困优化）' -ForegroundColor Green
+    $tLines = [System.IO.File]::ReadAllLines($tweaksSrc, $utf8NoBom)
+    for ($ti = 0; $ti -lt $tLines.Length; $ti++) {
+        if ($tLines[$ti] -match '^\s*match_player_limit\s*=') {
+            $tLines[$ti] = "match_player_limit=$targetPlayerLimit"
+        }
+    }
+    [System.IO.File]::WriteAllLines($tweaksDst, $tLines, $utf8NoBom)
+    Write-Host "[2/5] 已应用 bf1bot_tweaks.ini（性能调度 + P核/L3亲和性 + 载具/步兵脱困优化 + match_player_limit=$targetPlayerLimit）" -ForegroundColor Green
 }
 
 # 3. config.txt ([Bots] safe update without ever touching credentials)

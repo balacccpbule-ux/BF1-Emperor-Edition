@@ -1,7 +1,7 @@
 {
   "name": "BF1-Emperor-Edition",
   "displayName": "战地™1 (帝皇版)",
-  "version": "2.0.5",
+  "version": "2.0.6",
   "steam": {
     "appName": "战地™1 (帝皇版)",
     "officialAppId": "1238840",
@@ -10,7 +10,7 @@
   "defaults": {
     "difficulty": 4,
     "difficultyName": "hell",
-    "botCount": 63,
+    "botCount": 79,
     "phase1Flags": "0x3F",
     "phase2Flags": "0x7FFF",
     "vehicleFlags": "0x3CF",
