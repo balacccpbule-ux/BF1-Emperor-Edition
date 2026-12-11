@@ -1,4 +1,4 @@
-# 战地™1 (帝皇版) — 一键整合包 / BF1 Emperor Edition (v2.0.4)
+# 战地™1 (帝皇版) — 一键整合包 / BF1 Emperor Edition (v2.0.5)
 
 专为《战地 1》（Battlefield 1）离线人机对战打造的全自动安装与一键启动整合包，同时面向**真人玩家双击使用**与 **AI Agent（Codex / Claude Code / Antigravity 等）非交互式一键部署**。
 
@@ -6,20 +6,20 @@
 
 ---
 
-## 核心特性（v2.0.4）
+## 核心特性（v2.0.5）
 
 1. **33 钩双引擎 + 帝皇战术 AI（默认最高难度 `4 = hell`）**
    - 自动挂载 **`icarusky1/BF1Bot-AI-Enhanced v1.0.0`** 的 14 钩步兵大脑 (`bf1_ai_brain.dll`) + 16 钩载具大脑 (`bf1_vehicle_brain.dll`) + 全套 Layer 2（含 `nav_corridor_v2` 走廊导航与 `medic_safe_revive` 参数调优）+ 烟雾掩体增强 (`smoke_boost=0x0F`)，无需第三方 GUI 启动器，也**无需本机安装 Python**。
-   - 深度集成独立开源的 3 钩原生 C++ 战术大脑 **[`BF1-Emperor-AI v1.0.4`](https://github.com/balacccpbule-ux/BF1-Emperor-AI)**：
+   - 深度集成独立开源的 3 钩原生 C++ 战术大脑 **[`BF1-Emperor-AI v1.0.5`](https://github.com/balacccpbule-ux/BF1-Emperor-AI)**：
      - **254 人全覆盖 & 载具乘员隔离**：突破原版 79 人上限，并自动隔离载具驾驶员/炮手，配合 `vehicleFlags=0x3CF` 与 `bf1bot_tweaks.ini` 快速接管/重试调优，确保 AI 积极驾驶坦克、装甲车与飞机；
      - **防扎堆 & 防后点发呆**：主动接管 `goal_idx==-1`/旧战区失效目标/已占旗点与安全后点 AI，3.5s 后点发呆冲刺唤醒，所有旗点与对冲采用黄金角分散槽，4.5m 内聚集 `>=4` 名友军实时侧前驱散；
      - **鼓励双方前线对冲 & 高攻击欲望防守反攻**：双方 45m 内见敌主动压进对枪，防守方遇袭/掉点直接锁敌强攻清点，安全期约 55% 先锋主动迎击靠近旗点 65m 内的进攻部队（全部采用真实存活敌军坐标，零崖边排队 Bug），交火绝不背身撤退；
      - **二阶「物理脱困 + 寻路升级」防卡死**：采集真实移动意图（绝不打断架枪/狙击/救人），检测 2.5s 微观卡死与 6.5s 宏观绕圈，触发翻越跳跃 + 后撤侧滑，并逐级升级寻路（局部绕行 -> 跟随附近正常友军 -> 切点）；
-     - **玩家倒地 (`ManDown`) 全力救援体系 & 战术热键**：`F11=AUTO / F9=FOLLOW(10人近卫) / F10=CHARGE(全军突击)`；玩家倒地等待救援时，通过清空 BotNav A* 旧路径立即重算直奔玩家，抽调 `95m` 内最多 5 名友军医疗兵全速驰援（交火仍保持推进，同步清除 `+0x418` 与 `+0x70` 双重复活冷却、动态绕过 `medic_safe_revive` 火力拒救）、严格校验真烟雾弹（`/Smoke/`，兼容刚刷新 `-2` 哨兵态）实现 `3.5–39m` 错峰封烟并拉取 `95m` 内烟雾携带者驰援、抽调 `65m` 内非医疗护卫追杀清敌与贴身掩护。
+     - **玩家倒地 (`ManDown`) 全力救援 + 秒救针筒 & 战术热键**：`F11=AUTO / F9=FOLLOW(10人近卫) / F10=CHARGE(全军突击)`；玩家倒地等待救援时，通过 `isManDown/isRevivable` 双校验精准同步状态，优先调度 `110m` 内**确认携带针筒的友军医疗兵**全速贴脸冲刺至 `1.8m`（支持远距独占移交），贴近 `<= 3.8m` 直连提交 `SupportTask` 并以 30Hz 实时注入秒救加速（首帧 `1.0s` 满充能扎针 + 自动解冻），同时严格校验 `/Smoke/` 错峰封烟并抽调 `65m` 内非医疗护卫清敌掩护。
 2. **可选 4 钩「50v50 一命突破」硬核模式 (`BF1-OneLife-Breakthrough`)**
    - 默认关闭（普通模式 64 人满编）；一键开启即切换至 `Breakthrough0` 50v50 满编（每阶段 100 进攻兵力，绝不改动账号密码）：
      - **倒地保护**：玩家倒地 (`ManDown`) 等待医疗兵救治期间绝不处决队友、绝不提前判败；
-     - **回部署界面强制瞬时判败**：玩家跳过救援或流血回到部署界面后，先清场再调用原生 `ServerCapturePointEntity::setOwnerTeam` 将活跃旗点清回防守方 100% 占领，**强制跳过行动模式“点位不干净”加时判定**，立刻触发失败结算；
+     - **回部署界面强制瞬时判败（含撤退期锁定旗点清理）**：玩家跳过救援或流血回到部署界面后，先清场再通过 Frostbite Live World 实体遍历器 + `RVA_GOAL_ARRAY` 双源扫描调用原生 `ServerCapturePointEntity::setOwnerTeam` 清理含**撤退期锁定蓝点**在内的全部旗点，并配合撤退防守方清场与 120 轮持久结算兜底，**强制跳过行动模式“点位不干净”与撤退期卡死**，立刻触发失败结算；
      - **半数减员解锁双方 Bot 增援**：当前战区存活总人数跌破开局人数一半（`alive < opening / 2`）后，自动解锁双方 Bot 复活增援（玩家仍保持一命制）；攻下当前战区推进下一阶段后，自动重置 50v50 兵力、补满 100 进攻兵力并重新锁定为一命制。
 3. **多核与社区平衡画质调校**
    - 自动识别本机 CPU 核心/性能核数量生成 `user.cfg`，锁定 Frostbite 渲染线程与 `RenderAheadLimit 2`。
@@ -36,7 +36,7 @@
 ## 真人玩家 3 步快速开始
 
 1. **下载整合包**
-   - 前往 [Releases](https://github.com/balacccpbule-ux/BF1-Emperor-Edition/releases) 下载最新 `BF1-Emperor-Edition-v2.0.4.zip`（内置 ReShade + `BF1-Emperor-AI v1.0.4` + `OneLifeBreakthrough`），解压到任意路径。
+   - 前往 [Releases](https://github.com/balacccpbule-ux/BF1-Emperor-Edition/releases) 下载最新 `BF1-Emperor-Edition-v2.0.5.zip`（内置 ReShade + `BF1-Emperor-AI v1.0.5` + `OneLifeBreakthrough`），解压到任意路径。
    - *(也可直接 `git clone` 本仓库，`setup.ps1` 会自动联网拉取并 SHA-256 校验 `BF1Bot-AI-Enhanced` 与 `BF1-Emperor-AI`。)*
 2. **双击 [`一键安装并启动.bat`](一键安装并启动.bat)**
    - 自动检测本机 Steam / EA 版战地 1 目录与 Steam 客户端；

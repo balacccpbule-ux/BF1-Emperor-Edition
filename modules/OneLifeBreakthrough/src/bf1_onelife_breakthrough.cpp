@@ -43,6 +43,9 @@ constexpr uintptr_t BF1_RVA_PLAYER_EXT_OFF = 0x34AA138; // uint32 offset (0x2AC0
 constexpr uintptr_t BF1_RVA_IS_WAITING_REV = 0x157F190; // uint8 __fastcall (void* sp_ext): true while ManDown/revivable
 constexpr uintptr_t BF1_RVA_CP_VT          = 0x2CC0578; // ServerCapturePointEntity vtable
 constexpr uintptr_t BF1_RVA_CP_SET_OWNER   = 0x7A141F0; // void __fastcall (cp*, int32 team): sets owner, prog=100, rate=0, fires sync
+constexpr uintptr_t BF1_RVA_CP_TYPEINFO    = 0x3EA6370; // ServerCapturePointEntity TypeInfo
+constexpr uintptr_t BF1_RVA_GET_ENTITY_LIST = 0x5BEAA70; // void* __fastcall (void* typeInfo, void* world)
+constexpr uintptr_t BF1_RVA_ENTITY_ITER_NEXT = 0xD325B0; // uintptr_t __fastcall (void* iter)
 
 constexpr uint64_t BOT_PERSONA_PREFIX_MASK = 0xFFFFFFFFFFFFFF00ULL;
 constexpr uint64_t BOT_PERSONA_PREFIX_VAL  = 0x4246314400000000ULL;
@@ -191,26 +194,79 @@ bool IsPlayerInManDownRevivable(uintptr_t sp, uintptr_t last_soldier, uintptr_t 
 }
 
 int CleanAllCapturePointsForWinner(uintptr_t bf1bot_base, uintptr_t bf1_base, int32_t winning_team) {
+    constexpr size_t MAX_CPS = 96;
+    uintptr_t cps[MAX_CPS] = {};
+    size_t cp_cnt = 0;
+
+    auto add_cp = [&](uintptr_t cp) {
+        if (cp < 0x10000ULL || cp_cnt >= MAX_CPS) return;
+        uintptr_t vt = 0;
+        if (!SafeRead(cp, vt) || vt != bf1_base + BF1_RVA_CP_VT) return;
+        for (size_t k = 0; k < cp_cnt; ++k) {
+            if (cps[k] == cp) return;
+        }
+        cps[cp_cnt++] = cp;
+    };
+
+    // Source 1: Frostbite live world ServerCapturePointEntity iterator (catches locked Retreat-Phase flags!)
+    uintptr_t world = 0;
+    if (SafeRead(bf1_base + BF1_RVA_WORLD, world) && world > 0x10000ULL) {
+        uint32_t world_state = 99;
+        if (SafeRead(world + 0x28, world_state) && world_state <= 3u) {
+            using GetEntityListFn = void*(__fastcall*)(void*, void*);
+            using EntityIterNextFn = uintptr_t(__fastcall*)(void*);
+            auto fnGetList = reinterpret_cast<GetEntityListFn>(bf1_base + BF1_RVA_GET_ENTITY_LIST);
+            auto fnIterNext = reinterpret_cast<EntityIterNextFn>(bf1_base + BF1_RVA_ENTITY_ITER_NEXT);
+            void* head_ptr = fnGetList(reinterpret_cast<void*>(bf1_base + BF1_RVA_CP_TYPEINFO),
+                                       reinterpret_cast<void*>(world));
+            if (head_ptr) {
+                struct EntityIter {
+                    uintptr_t world;
+                    uintptr_t cur;
+                    uintptr_t end;
+                    uintptr_t idx;
+                };
+                uintptr_t h0 = 0, h1 = 0;
+                if (SafeRead(reinterpret_cast<uintptr_t>(head_ptr), h0) &&
+                    SafeRead(reinterpret_cast<uintptr_t>(head_ptr) + 8, h1)) {
+                    EntityIter it{ world, h0, h1, 0 };
+                    for (uint32_t guard = 0; guard < 128; ++guard) {
+                        uintptr_t ent = fnIterNext(&it);
+                        if (ent < 0x10000ULL) break;
+                        add_cp(ent - 0x88);
+                    }
+                }
+            }
+        }
+    }
+
+    // Source 2: bf1bot RVA_GOAL_ARRAY
     uint32_t gcnt = 0;
-    if (!SafeRead(bf1bot_base + RVA_GOAL_COUNT, gcnt) || gcnt == 0) return 0;
-    if (gcnt > 64) gcnt = 64;
+    if (SafeRead(bf1bot_base + RVA_GOAL_COUNT, gcnt) && gcnt > 0) {
+        if (gcnt > 64) gcnt = 64;
+        for (uint32_t i = 0; i < gcnt; ++i) {
+            uintptr_t entry = bf1bot_base + RVA_GOAL_ARRAY + static_cast<uintptr_t>(i) * 0x38;
+            uintptr_t cp = 0;
+            if (SafeRead(entry + 0x00, cp)) {
+                add_cp(cp);
+            }
+        }
+    }
 
     using SetOwnerFn = void(__fastcall*)(void*, int32_t);
     auto fnSetOwner = reinterpret_cast<SetOwnerFn>(bf1_base + BF1_RVA_CP_SET_OWNER);
     int cleaned = 0;
-    for (uint32_t i = 0; i < gcnt; ++i) {
-        uintptr_t entry = bf1bot_base + RVA_GOAL_ARRAY + static_cast<uintptr_t>(i) * 0x38;
-        uintptr_t cp = 0;
-        if (!SafeRead(entry + 0x00, cp) || cp < 0x10000ULL) continue;
-        uintptr_t vt = 0;
-        if (!SafeRead(cp, vt) || vt != bf1_base + BF1_RVA_CP_VT) continue;
+    for (size_t i = 0; i < cp_cnt; ++i) {
+        uintptr_t cp = cps[i];
         uint8_t flags = 0;
-        if (!SafeRead(cp + 0x2FC, flags) || (flags & 0x12u) != 0x12u) continue;
         int32_t owner = 0;
         float prog = 0.0f;
+        SafeRead(cp + 0x2FC, flags);
         SafeRead(cp + 0x180, owner);
         SafeRead(cp + 0x2EC, prog);
-        if (owner != winning_team || prog < 99.5f) {
+        bool locked_att_flag = (owner == 1 && winning_team == 2);
+        bool active_unclean  = ((flags & 0x12u) == 0x12u) && (owner != winning_team || prog < 99.5f);
+        if (locked_att_flag || active_unclean) {
             fnSetOwner(reinterpret_cast<void*>(cp), winning_team);
             cleaned++;
         }
@@ -427,6 +483,29 @@ int KillTeamSoldiers(uintptr_t bf1bot_base, uintptr_t bf1_base, int32_t losing_t
         }
     }
     return killed;
+}
+
+int ClearRetreatingDefenders(uintptr_t bf1bot_base, uintptr_t bf1_base) {
+    uint32_t bot_count = 0;
+    SafeRead(bf1bot_base + RVA_BOT_COUNT, bot_count);
+    if (bot_count > OL_MAX_BOTS) bot_count = OL_MAX_BOTS;
+
+    int cleared = 0;
+    for (uint32_t i = 0; i < bot_count; ++i) {
+        uintptr_t sp = 0;
+        if (!SafeRead(bf1bot_base + RVA_SERVER_PLAYERS + static_cast<uintptr_t>(i) * 8, sp) || sp < 0x10000ULL) {
+            continue;
+        }
+        int32_t team = 0;
+        SafeRead(sp + 0x1C34, team);
+        if (team != 2) continue;
+        uintptr_t soldier = 0;
+        SafeRead(sp + 0x1D18, soldier);
+        if (KillSoldierIfAlive(soldier, bf1_base)) {
+            cleared++;
+        }
+    }
+    return cleared;
 }
 
 void TriggerRoundDefeat(uintptr_t bf1bot_base, uintptr_t bf1_base, int32_t losing_team, const char* reason) {
@@ -759,20 +838,26 @@ __declspec(dllexport) void __stdcall OL_OnServerTick() {
 
     if (g_shared.round_end_triggered && g_defeat_losing_team != 0) {
         EnforceSingleBattalion(bf1_base);
-        if (g_sector_ticks >= g_last_defeat_scan + 10 && g_defeat_enforce_count < 6) {
+        if (human_is_alive && g_shared.human_team == g_defeat_losing_team) {
+            KillSoldierIfAlive(human_soldier, bf1_base);
+        }
+        if (g_sector_ticks >= g_last_defeat_scan + 10 && g_defeat_enforce_count < 120) {
             g_last_defeat_scan = g_sector_ticks;
             g_defeat_enforce_count += 1;
             KillTeamSoldiers(bf1bot_base, bf1_base, g_defeat_losing_team, false);
-            if (human_is_alive && g_shared.human_team == g_defeat_losing_team) {
-                KillSoldierIfAlive(human_soldier, bf1_base);
-            }
             if (g_defeat_losing_team == 1) {
-                CleanAllCapturePointsForWinner(bf1bot_base, bf1_base, 2);
+                int cleaned = CleanAllCapturePointsForWinner(bf1bot_base, bf1_base, 2);
+                int cleared_retreat = 0;
+                if (g_defeat_enforce_count == 3 || g_defeat_enforce_count == 8) {
+                    cleared_retreat = ClearRetreatingDefenders(bf1bot_base, bf1_base);
+                }
                 int32_t pulse = (cur_tickets > 0) ? cur_tickets : 1;
                 if (cur_tickets <= 0) {
                     NativeSetTickets(bf1bot_base, bf1_base, 1);
                 }
                 NativeDecreaseTickets(bf1bot_base, bf1_base, pulse);
+                LogEvent("DEFEAT_ENFORCE count=%u cleaned_cps=%d cleared_retreat=%d cur_tickets=%d",
+                         g_defeat_enforce_count, cleaned, cleared_retreat, cur_tickets);
             }
         }
     }
