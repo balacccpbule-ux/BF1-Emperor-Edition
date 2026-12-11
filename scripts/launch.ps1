@@ -15,6 +15,93 @@ try {
 
 . (Join-Path $PSScriptRoot 'common.ps1')
 
+function Start-EaDesktopDetached {
+    param(
+        [Parameter(Mandatory = $true)][string]$ExePath,
+        [switch]$InsideSteam
+    )
+    if (-not (Test-Path -LiteralPath $ExePath)) { return $false }
+    $workDir = Split-Path -Path $ExePath -Parent
+    try {
+        if (-not ('Bf1EmperorExplorerLauncher' -as [type])) {
+            Add-Type -TypeDefinition @'
+using System;
+using System.Reflection;
+using System.Runtime.InteropServices;
+
+public static class Bf1EmperorExplorerLauncher {
+    [ComImport, Guid("9BA05972-F6A8-11CF-A442-00A0C90A8F39")]
+    class ShellWindows {}
+
+    [ComImport, Guid("85CB6900-4D95-11CF-960C-0080C7F4EE85"), InterfaceType(ComInterfaceType.InterfaceIsDual)]
+    interface IShellWindows {
+        int Count { get; }
+        [return: MarshalAs(UnmanagedType.IDispatch)] object Item(object index);
+        [return: MarshalAs(UnmanagedType.IUnknown)] object _NewEnum();
+        void Register([MarshalAs(UnmanagedType.IDispatch)] object pid, int hwnd, int swClass, out int plCookie);
+        void RegisterPending(int lThreadId, ref object pvarloc, ref object pvarlocRoot, int swClass, out int plCookie);
+        void Revoke(int lCookie);
+        void OnNavigate(int lCookie, ref object pvarLoc);
+        void OnActivated(int lCookie, bool fActive);
+        [return: MarshalAs(UnmanagedType.IDispatch)] object FindWindowSW(ref object pvarLoc, ref object pvarLocRoot, int swClass, out int phwnd, int swfwOptions);
+    }
+
+    [ComImport, Guid("6D5140C1-7436-11CE-8034-00AA006009FA"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+    interface IServiceProvider {
+        void QueryService(ref Guid guidService, ref Guid riid, [MarshalAs(UnmanagedType.IUnknown)] out object ppvObject);
+    }
+
+    [ComImport, Guid("000214E2-0000-0000-C000-000000000046"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+    interface IShellBrowser {
+        void _0(); void _1(); void _2(); void _3(); void _4(); void _5();
+        void _6(); void _7(); void _8(); void _9(); void _10(); void _11();
+        void QueryActiveShellView([MarshalAs(UnmanagedType.IUnknown)] out object ppshv);
+    }
+
+    [ComImport, Guid("000214E3-0000-0000-C000-000000000046"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+    interface IShellView {
+        void _0(); void _1(); void _2(); void _3(); void _4(); void _5();
+        void _6(); void _7(); void _8(); void _9(); void _10(); void _11();
+        void GetItemObject(uint uItem, ref Guid riid, [MarshalAs(UnmanagedType.IUnknown)] out object ppv);
+    }
+
+    public static void Launch(string filePath, string workDir, int showCmd) {
+        var sw = (IShellWindows)new ShellWindows();
+        object loc = Type.Missing, root = Type.Missing;
+        int hwnd;
+        object disp = sw.FindWindowSW(ref loc, ref root, 8, out hwnd, 1);
+        var sp = (IServiceProvider)disp;
+        Guid sidTop = new Guid("4C96BE40-915C-11CF-99D3-00AA004AE837");
+        Guid iidBrowser = typeof(IShellBrowser).GUID;
+        object browserObj;
+        sp.QueryService(ref sidTop, ref iidBrowser, out browserObj);
+        var browser = (IShellBrowser)browserObj;
+        object viewObj;
+        browser.QueryActiveShellView(out viewObj);
+        var view = (IShellView)viewObj;
+        Guid iidDisp = new Guid("00020400-0000-0000-C000-000000000046");
+        object bgObj;
+        view.GetItemObject(0, ref iidDisp, out bgObj);
+        object app = bgObj.GetType().InvokeMember("Application", BindingFlags.GetProperty, null, bgObj, null);
+        app.GetType().InvokeMember("ShellExecute", BindingFlags.InvokeMethod, null, app, new object[] { filePath, "", workDir, "open", showCmd });
+    }
+}
+'@ -ErrorAction Stop
+        }
+        [Bf1EmperorExplorerLauncher]::Launch($ExePath, $workDir, 7)
+        return $true
+    } catch {
+        if (-not $InsideSteam) {
+            Start-Process -FilePath $ExePath -WorkingDirectory $workDir -WindowStyle Minimized
+            return $true
+        }
+        Write-Host "警告：未能通过 Explorer 脱离进程树启动 EA App ($($_.Exception.Message))，为避免 Steam 卡「正在运行」，已跳过在 Steam 子进程内拉起。" -ForegroundColor Yellow
+        return $false
+    }
+}
+
+$eaDesktopExe = 'C:\Program Files\Electronic Arts\EA Desktop\EA Desktop\EADesktop.exe'
+
 $rt = Get-DefaultRuntimeDir -Override $RuntimeDir
 $st = Read-EmperorState -RuntimeDir $rt
 if ([string]::IsNullOrWhiteSpace($GameDir)) {
@@ -122,6 +209,12 @@ if (-not $SteamWait -and -not $NoSteam -and -not $Original) {
                 Write-Host "[DryRun] 将通过 Steam 启动「$appDisplay」: $steamUri" -ForegroundColor Cyan
                 exit 0
             }
+            if (@(Get-Process -Name 'EADesktop' -ErrorAction SilentlyContinue).Count -eq 0 -and (Test-Path -LiteralPath $eaDesktopExe)) {
+                Write-Host '正在通过桌面进程独立最小化启动 EA App（避免 Steam 误追踪卡「正在运行」）...' -ForegroundColor Yellow
+                if (Start-EaDesktopDetached -ExePath $eaDesktopExe) {
+                    Start-Sleep -Seconds 3
+                }
+            }
             Write-Host "[3/4] 正在通过 Steam 启动「$appDisplay」（自动显示游戏状态）..." -ForegroundColor Cyan
             Start-Process -FilePath $steamUri
             Start-Sleep -Milliseconds 1500
@@ -140,15 +233,15 @@ if ($null -eq $eaService -or $eaService.Status -ne 'Running') {
     Write-Host '[3/4] EABackgroundService 运行正常。' -ForegroundColor Green
 }
 
-$eaDesktopExe = 'C:\Program Files\Electronic Arts\EA Desktop\EA Desktop\EADesktop.exe'
 $eaProc = @(Get-Process -Name 'EADesktop' -ErrorAction SilentlyContinue)
 if ($eaProc.Count -eq 0 -and (Test-Path -LiteralPath $eaDesktopExe)) {
     if ($DryRun) {
         Write-Host "[DryRun] 检测到 EADesktop 未运行，将最小化启动: $eaDesktopExe" -ForegroundColor Yellow
     } else {
-        Write-Host '正在后台最小化启动 EA App 以维持许可证会话...' -ForegroundColor Yellow
-        Start-Process -FilePath $eaDesktopExe -WindowStyle Minimized
-        Start-Sleep -Seconds 3
+        Write-Host '正在通过桌面进程独立最小化启动 EA App 以维持许可证会话...' -ForegroundColor Yellow
+        if (Start-EaDesktopDetached -ExePath $eaDesktopExe -InsideSteam:$SteamWait) {
+            Start-Sleep -Seconds 3
+        }
     }
 }
 
