@@ -160,11 +160,11 @@ if ($Enable) {
         'Match' = [ordered]@{ 'Mode' = 'Breakthrough0' }
         'Bots'  = [ordered]@{ 'Count' = '79' }
         'Operations' = [ordered]@{
-            'InitialTickets'       = '100'
-            'Battalion2Tickets'    = '100'
-            'Battalion3Tickets'    = '100'
-            'Battalion4Tickets'    = '100'
-            'SectorMinimumTickets' = '100'
+            'InitialTickets'       = '80'
+            'Battalion2Tickets'    = '80'
+            'Battalion3Tickets'    = '80'
+            'Battalion4Tickets'    = '80'
+            'SectorMinimumTickets' = '80'
             'RetreatKillTickets'   = '0'
         }
     }
@@ -175,7 +175,7 @@ if ($Enable) {
     }
 
     [System.IO.File]::WriteAllText($flagPath, '1', $utf8NoBom)
-    Write-Host '[1/2] 已安全配置 config.txt (Breakthrough0 + Count=79 + Operations 100兵力) 与 match_player_limit=80（未触动账号密码）。' -ForegroundColor Green
+    Write-Host '[1/2] 已安全配置 config.txt (Breakthrough0 + Count=79 + Operations 80兵力) 与 match_player_limit=80（未触动账号密码）。' -ForegroundColor Green
 
     $procs = @(Get-Process -Name 'BF1OFFLINE' -ErrorAction SilentlyContinue)
     if ($procs.Count -gt 0 -and (Test-Path -LiteralPath $loaderExe)) {

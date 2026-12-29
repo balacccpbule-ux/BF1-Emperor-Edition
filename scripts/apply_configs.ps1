@@ -8,6 +8,7 @@
 
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'common.ps1')
+. (Join-Path $PSScriptRoot 'weapon_profile.ps1')
 
 $repoRoot = Get-EmperorRepoRoot
 if ([string]::IsNullOrWhiteSpace($GameDir)) {
@@ -42,6 +43,7 @@ if ($DryRun) {
 $tweaksSrc = Join-Path $configsDir 'bf1bot_tweaks.ini'
 $tweaksDst = Join-Path $GameDir 'bf1bot_tweaks.ini'
 $targetPlayerLimit = $BotCount + 1
+$weaponProfile = Get-EmperorWeaponProfile -GameDir $GameDir
 if ($DryRun) {
     Write-Host "[DryRun] 将部署 $tweaksDst (match_player_limit=$targetPlayerLimit)" -ForegroundColor Cyan
 } else {
@@ -51,7 +53,13 @@ if ($DryRun) {
             $tLines[$ti] = "match_player_limit=$targetPlayerLimit"
         }
     }
-    [System.IO.File]::WriteAllLines($tweaksDst, $tLines, $utf8NoBom)
+    if ($weaponProfile) {
+        $previous = if ([IO.File]::Exists($tweaksDst)) { [IO.File]::ReadAllText($tweaksDst) } else { '' }
+        $merged = Merge-EmperorWeaponRules -Text (($tLines -join "`r`n") + "`r`n") -Previous $previous -Expanded:([IO.File]::Exists((Join-Path $GameDir 'ModData\Emperor\arsenal-208.json')))
+        [IO.File]::WriteAllText($tweaksDst,$merged,$utf8NoBom)
+    } else {
+        [System.IO.File]::WriteAllLines($tweaksDst, $tLines, $utf8NoBom)
+    }
     Write-Host "[2/5] 已应用 bf1bot_tweaks.ini（性能调度 + P核/L3亲和性 + 载具/步兵脱困优化 + match_player_limit=$targetPlayerLimit）" -ForegroundColor Green
 }
 

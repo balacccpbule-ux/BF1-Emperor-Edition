@@ -14,6 +14,7 @@ try {
 } catch {}
 
 . (Join-Path $PSScriptRoot 'common.ps1')
+. (Join-Path $PSScriptRoot 'weapon_profile.ps1')
 
 function Start-EaDesktopDetached {
     param(
@@ -172,6 +173,16 @@ if ($alreadyRunning -and -not $SteamWait) {
     Write-Host "[2/4] 检测到 BF1OFFLINE 已在运行 (PID $($running[0].Id))，-SteamWait 将继续守护游戏进程。" -ForegroundColor Yellow
 }
 
+$weaponProfile = $null
+if (-not $Original -and -not $alreadyRunning) {
+    Install-EmperorPendingUpdate -GameDir $GameDir -RuntimeDir $rt -DryRun:$DryRun
+    $weaponProfile = Get-EmperorWeaponProfile -GameDir $GameDir
+    if ($weaponProfile) {
+        Sync-EmperorWeaponRules -GameDir $GameDir -DryRun:$DryRun
+        Write-Host "帝皇版离线武器已就绪，ModData/$weaponProfile" -ForegroundColor Green
+    }
+}
+
 # Steam mode
 if (-not $SteamWait -and -not $NoSteam -and -not $Original) {
     $steamProc = @(Get-Process -Name 'steam' -ErrorAction SilentlyContinue)
@@ -246,7 +257,9 @@ if ($eaProc.Count -eq 0 -and (Test-Path -LiteralPath $eaDesktopExe)) {
 }
 
 $launchArgs = $null
-if (-not $Original -and $st -and $st.frostyModProfile) {
+if ($weaponProfile) {
+    $launchArgs = "-dataPath `"./ModData/$weaponProfile`""
+} elseif (-not $Original -and $st -and $st.frostyModProfile) {
     $modFolder = Join-Path $GameDir ("ModData\" + [string]$st.frostyModProfile)
     if (Test-Path -LiteralPath $modFolder) {
         $launchArgs = "-dataPath `"ModData/$($st.frostyModProfile)`""

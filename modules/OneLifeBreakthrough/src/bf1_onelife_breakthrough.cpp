@@ -51,7 +51,7 @@ constexpr uint64_t BOT_PERSONA_PREFIX_MASK = 0xFFFFFFFFFFFFFF00ULL;
 constexpr uint64_t BOT_PERSONA_PREFIX_VAL  = 0x4246314400000000ULL;
 constexpr uint32_t DEAD_CLEAR_TICKS_THRESH = 5;  // ~0.5s confirmation AFTER ManDown ends
 constexpr uint32_t HUMAN_DEAD_CLEAR_THRESH = 8;  // ~0.8s confirmation ONLY after ManDown ends (deploy screen)
-constexpr int32_t  RESET_TICKET_COUNT      = 100;
+constexpr int32_t  RESET_TICKET_COUNT      = 80;
 
 OneLifeSharedState& g_shared = g_ol_shared;
 uint8_t   g_bot_state[OL_MAX_BOTS]        = {};
